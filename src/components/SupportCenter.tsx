@@ -186,6 +186,7 @@ export function SupportCenter(_props: SupportCenterProps) {
   const [waPhone, setWaPhone] = useState('');
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
   const [libraryPickerOpen, setLibraryPickerOpen] = useState(false);
+  const [previewAttachment, setPreviewAttachment] = useState<AttachmentItem | null>(null);
 
   // Agendamento de envio de Email (integrado com o Calendário Corporativo)
   interface ScheduledEmailItem {
@@ -1565,37 +1566,94 @@ export function SupportCenter(_props: SupportCenterProps) {
                                 <div className="space-y-1.5 mb-1.5">
                                   {m.attachments.map((att, aIdx) => {
                                     const href = att.url || att.dataUrl || '';
-                                    if (att.type?.startsWith('image/') && href) {
+                                    const isImage =
+                                      att.type?.startsWith('image/') ||
+                                      /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(att.name || '');
+                                    const isPdf =
+                                      att.type === 'application/pdf' || /\.pdf$/i.test(att.name || '');
+
+                                    if (isImage && href) {
                                       return (
-                                        <a
+                                        <div
                                           key={aIdx}
-                                          href={href}
-                                          target={att.url ? '_blank' : undefined}
-                                          rel="noopener noreferrer"
-                                          download={att.name}
-                                          className="block rounded-xl overflow-hidden"
+                                          className="group relative rounded-xl overflow-hidden border border-white/10 bg-black/20"
                                         >
-                                          <img
-                                            src={href}
-                                            alt={att.name}
-                                            className="max-h-56 w-auto object-contain bg-black/20 rounded-xl"
-                                          />
-                                        </a>
+                                          <button
+                                            type="button"
+                                            onClick={() => setPreviewAttachment(att)}
+                                            className="block w-full text-left cursor-zoom-in"
+                                            title="Clique para visualizar em tamanho completo"
+                                          >
+                                            <img
+                                              src={href}
+                                              alt={att.name}
+                                              className="max-h-56 w-auto max-w-full object-contain rounded-xl transition-transform duration-200 group-hover:scale-[1.01]"
+                                            />
+                                          </button>
+                                          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-black/45 text-[11px] text-white/90">
+                                            <span className="truncate max-w-[160px]">{att.name}</span>
+                                            <div className="flex items-center gap-1.5 shrink-0">
+                                              <button
+                                                type="button"
+                                                onClick={() => setPreviewAttachment(att)}
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[10px] font-semibold"
+                                              >
+                                                <Eye className="h-3 w-3" /> Ver
+                                              </button>
+                                              <a
+                                                href={href}
+                                                download={att.name}
+                                                target={att.url ? '_blank' : undefined}
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[10px] font-semibold"
+                                              >
+                                                <Download className="h-3 w-3" />
+                                              </a>
+                                            </div>
+                                          </div>
+                                        </div>
                                       );
                                     }
+
                                     return (
-                                      <a
+                                      <div
                                         key={aIdx}
-                                        href={href || '#'}
-                                        target={att.url ? '_blank' : undefined}
-                                        rel="noopener noreferrer"
-                                        download={att.name}
-                                        className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-black/15 text-xs hover:text-brand transition-colors"
+                                        className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-black/20 border border-white/10 text-xs"
                                       >
-                                        <FileText className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                                        <span className="truncate max-w-[200px]">{att.name}</span>
-                                        <Download className="h-3 w-3 ds-muted shrink-0 ml-auto" />
-                                      </a>
+                                        <FileText className="h-4 w-4 text-emerald-400 shrink-0" />
+                                        <div className="min-w-0 flex-1">
+                                          <p className="truncate max-w-[190px] font-medium">{att.name}</p>
+                                          {att.size ? (
+                                            <p className="text-[10px] ds-muted">{formatFileSize(att.size)}</p>
+                                          ) : null}
+                                        </div>
+                                        {href ? (
+                                          <div className="flex items-center gap-1 shrink-0">
+                                            {(isPdf || att.type?.startsWith('text/')) && (
+                                              <button
+                                                type="button"
+                                                onClick={() => setPreviewAttachment(att)}
+                                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold transition-colors"
+                                                title="Pré-visualizar ficheiro"
+                                              >
+                                                <Eye className="h-3 w-3" /> Ver
+                                              </button>
+                                            )}
+                                            <a
+                                              href={href}
+                                              target={att.url ? '_blank' : undefined}
+                                              rel="noopener noreferrer"
+                                              download={att.name}
+                                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold transition-colors"
+                                              title="Transferir ficheiro"
+                                            >
+                                              <Download className="h-3 w-3" />
+                                            </a>
+                                          </div>
+                                        ) : (
+                                          <span className="text-[10px] ds-muted shrink-0">Sem prévia</span>
+                                        )}
+                                      </div>
                                     );
                                   })}
                                 </div>
@@ -3038,6 +3096,99 @@ export function SupportCenter(_props: SupportCenterProps) {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Modal de Pré-visualização de Fotos & Ficheiros (Enviados e Recebidos) */}
+      {previewAttachment &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+            onClick={() => setPreviewAttachment(null)}
+          >
+            <div
+              className="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl border ds-divider bg-[rgb(var(--surface))] shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b ds-divider">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {previewAttachment.type?.startsWith('image/') ? (
+                    <ImageIcon className="h-4 w-4 text-brand shrink-0" />
+                  ) : (
+                    <FileText className="h-4 w-4 text-emerald-400 shrink-0" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold truncate">{previewAttachment.name}</p>
+                    <p className="text-[11px] ds-muted">
+                      {previewAttachment.type || 'Ficheiro'}
+                      {previewAttachment.size ? ` · ${formatFileSize(previewAttachment.size)}` : ''}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {(previewAttachment.url || previewAttachment.dataUrl) && (
+                    <a
+                      href={previewAttachment.url || previewAttachment.dataUrl || '#'}
+                      download={previewAttachment.name}
+                      target={previewAttachment.url ? '_blank' : undefined}
+                      rel="noopener noreferrer"
+                      className="btn btn-primary h-8 px-3 text-xs gap-1.5"
+                    >
+                      <Download className="h-3.5 w-3.5" /> Transferir
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setPreviewAttachment(null)}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border ds-divider hover:bg-white/10"
+                    aria-label="Fechar pré-visualização"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-auto p-4 flex items-center justify-center bg-black/30">
+                {(() => {
+                  const src = previewAttachment.url || previewAttachment.dataUrl || '';
+                  const isImg =
+                    previewAttachment.type?.startsWith('image/') ||
+                    /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(previewAttachment.name || '');
+                  const isPdf =
+                    previewAttachment.type === 'application/pdf' ||
+                    /\.pdf$/i.test(previewAttachment.name || '');
+
+                  if (isImg && src) {
+                    return (
+                      <img
+                        src={src}
+                        alt={previewAttachment.name}
+                        className="max-h-[76vh] max-w-full object-contain rounded-lg shadow-lg"
+                      />
+                    );
+                  }
+                  if ((isPdf || previewAttachment.type?.startsWith('text/')) && src) {
+                    return (
+                      <iframe
+                        src={src}
+                        title={previewAttachment.name}
+                        className="w-full h-[76vh] rounded-lg bg-white border border-white/10"
+                      />
+                    );
+                  }
+                  return (
+                    <div className="text-center py-12 space-y-3">
+                      <FileText className="h-12 w-12 mx-auto text-emerald-400" />
+                      <p className="text-sm font-medium">{previewAttachment.name}</p>
+                      <p className="text-xs ds-muted">
+                        Este formato não suporta pré-visualização direta no navegador. Use o botão Transferir acima.
+                      </p>
+                    </div>
+                  );
+                })()}
+              </div>
             </div>
           </div>,
           document.body
