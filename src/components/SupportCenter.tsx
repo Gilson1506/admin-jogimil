@@ -168,7 +168,7 @@ export function SupportCenter(_props: SupportCenterProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'aberto' | 'em_curso' | 'resolvido'>('all');
-  const [channelFilter, setChannelFilter] = useState<'all' | 'whatsapp' | 'email' | 'instagram' | 'facebook' | 'portal'>('all');
+  const [channelFilter, setChannelFilter] = useState<'all' | 'whatsapp' | 'email' | 'instagram' | 'facebook' | 'portal' | 'webchat'>('all');
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
@@ -682,9 +682,10 @@ export function SupportCenter(_props: SupportCenterProps) {
   }, [loadTickets]);
 
   const ticketMatchesChannel = useCallback(
-    (t: SupportTicket, ch: 'all' | 'whatsapp' | 'email' | 'instagram' | 'facebook' | 'portal') => {
+    (t: SupportTicket, ch: 'all' | 'whatsapp' | 'email' | 'instagram' | 'facebook' | 'portal' | 'webchat') => {
       if (ch === 'all') return true;
       if (t.channel === ch) return true;
+      if (ch === 'webchat' && String(t.clientContact || '').startsWith('webchat:')) return true;
       return t.messages.some((m) => (m.channel || t.channel) === ch);
     },
     []
@@ -755,6 +756,7 @@ export function SupportCenter(_props: SupportCenterProps) {
       email: tickets.filter((t) => ticketMatchesChannel(t, 'email')).length,
       instagram: tickets.filter((t) => ticketMatchesChannel(t, 'instagram')).length,
       facebook: tickets.filter((t) => ticketMatchesChannel(t, 'facebook')).length,
+      webchat: tickets.filter((t) => ticketMatchesChannel(t, 'webchat')).length,
       portal: tickets.filter((t) => ticketMatchesChannel(t, 'portal')).length,
     }),
     [tickets, ticketMatchesChannel]
@@ -1111,10 +1113,11 @@ export function SupportCenter(_props: SupportCenterProps) {
         {/* Lista de Conversas Organizada por Canal */}
         <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r ds-divider flex flex-col min-h-0 overflow-hidden">
           {/* Abas de Canal com Ícones Oficiais & Contadores */}
-          <div className="grid grid-cols-5 border-b ds-divider text-[10px] font-semibold">
+          <div className="grid grid-cols-6 border-b ds-divider text-[10px] font-semibold">
             {[
               { id: 'all', label: 'Todos', count: channelCounts.all, iconSrc: '' },
-              { id: 'whatsapp', label: 'WhatsApp', count: channelCounts.whatsapp, iconSrc: '/icons/whatsapp.svg' },
+              { id: 'webchat', label: 'Chat', count: channelCounts.webchat, iconSrc: '' },
+              { id: 'whatsapp', label: 'WA', count: channelCounts.whatsapp, iconSrc: '/icons/whatsapp.svg' },
               { id: 'email', label: 'Email', count: channelCounts.email, iconSrc: '/icons/email.svg' },
               { id: 'instagram', label: 'IG', count: channelCounts.instagram, iconSrc: '/icons/instagram.svg' },
               { id: 'facebook', label: 'FB', count: channelCounts.facebook, iconSrc: '/icons/messenger.svg' },
