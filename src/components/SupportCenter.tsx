@@ -69,7 +69,7 @@ interface SupportTicket {
   clientName: string;
   clientContact: string;
   clientEmail?: string;
-  channel: 'whatsapp' | 'email' | 'instagram' | 'facebook' | 'portal';
+  channel: 'whatsapp' | 'email' | 'instagram' | 'facebook' | 'portal' | 'webchat';
   subject: string;
   status: 'aberto' | 'em_curso' | 'resolvido';
   priority: 'baixa' | 'normal' | 'alta';
@@ -104,8 +104,11 @@ function normalizeTicket(raw: Record<string, unknown>): SupportTicket {
       : 'aberto';
 
   const chRaw = String(raw.channel || 'whatsapp');
+  const contactRaw = String(raw.clientContact || raw.client_contact || '');
   const channel: SupportTicket['channel'] =
-    chRaw === 'email'
+    chRaw === 'webchat' || contactRaw.startsWith('webchat:')
+      ? 'webchat'
+      : chRaw === 'email'
       ? 'email'
       : chRaw === 'instagram'
       ? 'instagram'
@@ -170,7 +173,7 @@ export function SupportCenter(_props: SupportCenterProps) {
   const pageSize = 10;
 
   // Composer state adaptado ao canal
-  const [replyChannel, setReplyChannel] = useState<'whatsapp' | 'email' | 'instagram' | 'facebook'>('whatsapp');
+  const [replyChannel, setReplyChannel] = useState<'whatsapp' | 'email' | 'instagram' | 'facebook' | 'webchat'>('whatsapp');
   const [replyText, setReplyText] = useState('');
   const [emailTo, setEmailTo] = useState('');
   const [emailCc, setEmailCc] = useState('');
@@ -451,10 +454,12 @@ export function SupportCenter(_props: SupportCenterProps) {
   }, []);
 
   const syncComposerWithTicket = useCallback(
-    (t: SupportTicket, overrideChannel?: 'whatsapp' | 'email' | 'instagram' | 'facebook') => {
-      const ch: 'whatsapp' | 'email' | 'instagram' | 'facebook' =
+    (t: SupportTicket, overrideChannel?: 'whatsapp' | 'email' | 'instagram' | 'facebook' | 'webchat') => {
+      const ch: 'whatsapp' | 'email' | 'instagram' | 'facebook' | 'webchat' =
         overrideChannel ||
-        (t.channel === 'email'
+        (t.channel === 'webchat' || String(t.clientContact || '').startsWith('webchat:')
+          ? 'webchat'
+          : t.channel === 'email'
           ? 'email'
           : t.channel === 'instagram'
           ? 'instagram'
@@ -806,6 +811,8 @@ export function SupportCenter(_props: SupportCenterProps) {
         showNotice('error', 'Indique um endereço de email válido para o destinatário.');
         return;
       }
+    } else if (replyChannel === 'webchat') {
+      // Chat ao Vivo do portal: não exige telefone WhatsApp nem email
     } else if (replyChannel === 'instagram' || replyChannel === 'facebook') {
       if (!(active.clientContact || waPhone).trim()) {
         showNotice('error', `ID do contacto (${replyChannel === 'instagram' ? 'IGSID' : 'PSID'}) em falta.`);
@@ -889,7 +896,7 @@ export function SupportCenter(_props: SupportCenterProps) {
             : t
         )
       );
-      if (channelFilter !== 'all' && channelFilter !== replyChannel) {
+      if (channelFilter !== 'all' && replyChannel !== 'webchat' && channelFilter !== replyChannel) {
         setChannelFilter(replyChannel);
       }
 
@@ -902,7 +909,15 @@ export function SupportCenter(_props: SupportCenterProps) {
 
       showNotice(
         'success',
-        `Enviado via ${replyChannel === 'whatsapp' ? 'WhatsApp' : 'Email'}${sentAttachmentsCount ? ` com ${sentAttachmentsCount} anexo(s)` : ''}.`
+        `Enviado via ${
+          replyChannel === 'webchat'
+            ? 'Chat ao Vivo'
+            : replyChannel === 'whatsapp'
+            ? 'WhatsApp'
+            : replyChannel === 'email'
+            ? 'Email'
+            : replyChannel
+        }${sentAttachmentsCount ? ` com ${sentAttachmentsCount} anexo(s)` : ''}.`
       );
     } catch (err) {
       showNotice('error', err instanceof Error ? err.message : 'Falha ao enviar mensagem.');
@@ -1280,6 +1295,26 @@ export function SupportCenter(_props: SupportCenterProps) {
 
                   {/* Alternador de Canal com Ícones Oficiais */}
                   <div className="inline-flex border ds-divider">
+                    {(active.channel === 'webchat' || String(active.clientContact || '').startsWith('webchat:')) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReplyChannel('webchat');
+                          setChannelFilter('all');
+                          setEmailHtml('');
+                          setActiveTemplateName(null);
+                          setTemplateMeta(null);
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-semibold transition-colors ${
+                          replyChannel === 'webchat'
+                            ? 'bg-blue-600/20 text-[rgb(var(--text))] border-b-2 border-b-[#0066FF]'
+                            : 'ds-muted hover:text-[rgb(var(--text))]'
+                        }`}
+                      >
+                        <MessageSquare className="h-3.5 w-3.5 shrink-0 text-[#0066FF]" />
+                        <span>Chat ao Vivo</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
